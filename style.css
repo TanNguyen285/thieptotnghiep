@@ -1,0 +1,657 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+:root {
+  --cw: 660px;
+  --ch: 1000px;
+  --bh: 500px;
+  --fh: 440px;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+body {
+  font-family: "Nunito", sans-serif;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  background:
+    radial-gradient(circle at 15% 20%, #B6F3FF 0, transparent 38%),
+    radial-gradient(circle at 85% 80%, #FFC4E8 0, transparent 40%),
+    linear-gradient(135deg, #8C7CFF, #45C8FF);
+}
+
+/* Khung thiệp co theo --cw / --ch */
+#spin {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--cw);
+  height: var(--ch);
+  margin: calc(var(--ch) / -2) 0 0 calc(var(--cw) / -2);
+  cursor: grab;
+  perspective: 2000px;
+  perspective-origin: 50% 42%;
+  transform-style: preserve-3d;
+  transition: transform .45s cubic-bezier(.22, 1, .36, 1);
+  touch-action: none;
+}
+
+#spin.drag {
+  transition: none;
+  cursor: grabbing;
+}
+
+#spin:focus {
+  outline: none;
+}
+
+/* Thiệp xoay 3D quanh mép đáy (trục ngang X) */
+#card {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transform-origin: 50% 100%;
+  transition: transform .8s cubic-bezier(.22, 1, .36, 1);
+}
+
+#spin.drag #card {
+  transition: none;
+}
+
+.cover,
+.scene {
+  position: absolute;
+  inset: 0;
+  border-radius: 24px;
+  transform-style: preserve-3d;
+}
+
+/* ===== BÌA NGOÀI: lật mở quanh mép gáy bên trái (trục dọc Y) ===== */
+.cover {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  transform-origin: left center;
+  transform: translateZ(4px) rotateY(0deg);
+  transition: transform 1s cubic-bezier(.25, .9, .3, 1);
+  background:
+    radial-gradient(circle at 50% 0%, #FFFFFF 0, transparent 60%),
+    linear-gradient(170deg, #FFF9EE, #FCEBDD);
+  border: 10px solid #C9A24A;
+  box-shadow: inset 0 0 0 4px #FFF6E0, 0 18px 40px #1A245633;
+  touch-action: none;
+}
+
+.open .cover {
+  transform: translateZ(4px) rotateY(-160deg);
+  pointer-events: none;
+}
+
+.cover .frame {
+  position: absolute;
+  inset: 22px;
+  border: 2px solid #C9A24A;
+  border-radius: 16px;
+  pointer-events: none;
+}
+
+.cover .frame::after {
+  content: "";
+  position: absolute;
+  inset: 8px;
+  border: 1px dashed #C9A24A88;
+  border-radius: 10px;
+}
+
+.ctext {
+  position: absolute;
+  left: 9%;
+  top: 15%;
+  width: 82%;
+  text-align: center;
+  color: #5A3E1B;
+  transform: translateZ(1px);
+  pointer-events: none;
+}
+
+#cIntro {
+  font: italic 600 24px/1.4 "Cormorant Garamond", serif;
+  color: #7A5A26;
+}
+
+#cTitle {
+  font: 400 112px/1 "Pinyon Script", cursive;
+  color: #B8862B;
+  margin: 8px 0 6px;
+  text-shadow: 0 2px 0 #FFF6E0;
+}
+
+#cName {
+  font: 700 42px/1.1 "Cormorant Garamond", serif;
+  color: #5A3E1B;
+  margin-bottom: 12px;
+}
+
+#cSchool,
+#cMajor,
+#cTime,
+#cPlace {
+  font: 600 21px/1.5 "Cormorant Garamond", serif;
+}
+
+#cSchool {
+  font-weight: 700;
+  letter-spacing: .5px;
+}
+
+/* ===== MẶT TRONG: cấu trúc pop-up 3D vuông góc ===== */
+.scene,
+.in,
+.layer,
+.items {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  pointer-events: none;
+}
+
+.scene {
+  background: none;
+  border: none;
+}
+
+.in,
+.layer {
+  width: var(--cw);
+  height: var(--ch);
+}
+
+/* Mặt bìa ngoài chứa decor bám phẳng trên bìa */
+.cover .items .pop {
+  position: absolute;
+  opacity: 1;
+  transform: translateZ(2px) rotateX(0deg);
+  transition: none;
+}
+
+.cover .items .pop img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  animation: none;
+  -webkit-user-drag: none;
+}
+
+/* Vách đứng phía sau */
+.backwall-wrap {
+  position: absolute;
+  left: 24px;
+  top: calc(var(--ch) - var(--fh) - var(--bh) - 30px);
+  width: calc(var(--cw) - 48px);
+  height: var(--bh);
+  transform-origin: 50% 100%;
+  transform: rotateX(0deg);
+  opacity: 0;
+  transition: transform .95s cubic-bezier(.22, 1, .36, 1) .12s, opacity .35s .12s;
+  transform-style: preserve-3d;
+  backface-visibility: hidden;
+  pointer-events: none;
+}
+
+.open .backwall-wrap {
+  transform: rotateX(-90deg);
+  opacity: 1;
+}
+
+.backwall {
+  position: absolute;
+  inset: 0;
+  border-radius: 18px 18px 6px 6px;
+  background:
+    radial-gradient(circle at 25% 15%, #3A6FA0 0, transparent 50%),
+    radial-gradient(circle, #FFFFFFAA 1.4px, transparent 2.4px) 0 0 / 46px 46px,
+    linear-gradient(180deg, #1F4A78, #17355A);
+  box-shadow: inset 0 0 0 6px #E7C873, 0 12px 24px #0004;
+  pointer-events: none;
+}
+
+/* Dải băng tiêu đề nằm trên vách sau */
+.banner {
+  position: absolute;
+  left: 50%;
+  top: 36px;
+  transform: translateX(-50%) translateZ(18px);
+  opacity: 0;
+  transition: opacity .5s .65s;
+  font: 800 32px/1 "Baloo 2", sans-serif;
+  color: #fff;
+  letter-spacing: 1px;
+  white-space: nowrap;
+  background: #FF5C98;
+  padding: 16px 52px;
+  border-radius: 8px;
+  box-shadow: 0 5px 0 #C93D74;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.banner::before,
+.banner::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  border: 12px solid transparent;
+  border-top: 12px solid #C93D74;
+}
+
+.banner::before { left: 0; }
+.banner::after  { right: 0; }
+.open .banner   { opacity: 1; }
+
+/* Dải dây treo ghi lời cảm ơn của Tân — kéo lên sát đỉnh vách xanh */
+.garland {
+  position: absolute;
+  left: 0;
+  top: 18px;
+  width: 100%;
+  height: 220px;
+  transform: translateZ(16px);
+  z-index: 3;
+  opacity: 0;
+  transition: opacity .6s .75s;
+  pointer-events: none;
+}
+
+.open .garland {
+  opacity: 1;
+}
+
+.garland svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.hang-tag {
+  position: absolute;
+  top: 36px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 86%;
+  max-width: 540px;
+  background: linear-gradient(180deg, #FFFDF5, #FFF3D6);
+  color: #4A2E14;
+  border: 3px solid #E7C873;
+  border-radius: 16px;
+  padding: 14px 20px 16px;
+  text-align: center;
+  box-shadow: 0 10px 22px #0A1B3355;
+  transform-origin: 50% -18px;
+  animation: sway 4.2s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+
+.hang-tag::before,
+.hang-tag::after {
+  content: "";
+  position: absolute;
+  top: -18px;
+  width: 14px;
+  height: 22px;
+  background: #FF5C98;
+  border: 2px solid #FFF8E7;
+  border-radius: 4px;
+  box-shadow: 0 2px 4px #0003;
+}
+
+.hang-tag::before { left: 46px; transform: rotate(-8deg); }
+.hang-tag::after  { right: 46px; transform: rotate(8deg); }
+
+.hang-tag .tag-title {
+  font: 800 22px/1.2 "Baloo 2", sans-serif;
+  color: #D63372;
+  margin-bottom: 6px;
+  letter-spacing: .3px;
+}
+
+.hang-tag .tag-msg {
+  font: 700 17px/1.45 "Nunito", sans-serif;
+  color: #4A2E14;
+  margin-bottom: 10px;
+}
+
+.map-link-pill {
+  display: inline-block;
+  text-decoration: none;
+  background: #FF5C98;
+  color: #fff;
+  font: 800 15px/1 "Baloo 2", sans-serif;
+  padding: 10px 18px;
+  border-radius: 999px;
+  border: 2px solid #FFF8E7;
+  box-shadow: 0 4px 0 #C93D74;
+  cursor: pointer;
+  transition: transform .15s ease;
+  pointer-events: auto;
+}
+
+.map-link-pill:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 #C93D74;
+}
+
+@keyframes sway {
+  from { transform: translateX(-50%) rotate(-1.5deg); }
+  to   { transform: translateX(-50%) rotate(1.5deg); }
+}
+
+/* Nền (bãi) */
+.floor {
+  position: absolute;
+  left: 24px;
+  top: calc(var(--ch) - var(--fh) - 30px);
+  width: calc(var(--cw) - 48px);
+  height: var(--fh);
+  border-radius: 6px 6px 18px 18px;
+  transform-origin: 50% 0;
+  transform: rotateX(-90deg);
+  opacity: 0;
+  transition: transform .95s cubic-bezier(.22, 1, .36, 1) .05s, opacity .3s .05s;
+  background:
+    radial-gradient(circle, #E7C87366 2px, transparent 3px) 0 0 / 42px 42px,
+    linear-gradient(180deg, #FFFFFF, #E9F2FB);
+  box-shadow: 0 -4px 0 #E7C873 inset, 0 14px 28px #1B2A5233;
+  pointer-events: none;
+}
+
+.open .floor {
+  transform: rotateX(0deg);
+  opacity: 1;
+}
+
+/* Trạng thái đóng/chưa mở */
+#spin:not(.open) .backwall-wrap,
+#spin:not(.open) .floor {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ===== LỚP CHỒNG ẢNH NẰM GỌN PHÍA DƯỚI, KHÔNG CHE LỜI CẢM ƠN ===== */
+.stack-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 42px;
+  pointer-events: none;
+}
+
+.stack-stage {
+  position: relative;
+  width: min(92vw, 480px);
+  height: min(40vh, 300px);
+  margin-top: 0;
+  pointer-events: none;
+}
+
+.stack-card {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 100%;
+  height: 100%;
+  transform:
+    translate(-50%, -50%)
+    translate3d(var(--tx, 0px), var(--ty, 0px), 0)
+    rotate(var(--rot, 0deg));
+  transition: transform .45s cubic-bezier(.22, 1, .36, 1), opacity .35s ease;
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.stack-card:active {
+  cursor: grabbing;
+}
+
+/* Phóng to ảnh đang có lên 1.5 lần */
+.stack-card img {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  transform: scale(1.5);
+  transform-origin: center center;
+  filter: drop-shadow(0 12px 22px rgba(27, 42, 82, 0.38));
+  -webkit-user-drag: none;
+  pointer-events: none;
+}
+
+.stack-card.not-top {
+  pointer-events: none;
+}
+
+.stack-card.dragging {
+  transition: none !important;
+  cursor: grabbing;
+}
+
+.stack-card.dragging img {
+  filter: drop-shadow(0 20px 30px rgba(27, 42, 82, 0.52));
+}
+
+.stack-card.dismissed {
+  transition: transform .5s cubic-bezier(.32, 0, .67, 0), opacity .45s ease !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* Tấm cuối cùng (sơ đồ trường) — giữ khung gọn đẹp, không scale tràn viền */
+.stack-card.is-map {
+  background: #FFFDF5;
+  border: 6px solid #E7C873;
+  border-radius: 18px;
+  padding: 10px 10px 54px;
+  box-shadow: 0 18px 38px rgba(27, 42, 82, 0.38);
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.stack-card.is-map img {
+  filter: none;
+  border-radius: 10px;
+  background: #fff;
+  transform: scale(1);
+}
+
+.map-card-actions {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 10px;
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.map-mini-btn {
+  text-decoration: none;
+  background: #FF5C98;
+  color: #fff;
+  font: 800 14px/1 "Baloo 2", sans-serif;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 2px solid #FFF8E7;
+  box-shadow: 0 3px 0 #C93D74;
+  cursor: pointer;
+}
+
+.map-mini-btn.alt {
+  background: #1F4A78;
+  box-shadow: 0 3px 0 #102A47;
+}
+
+/* ===== POPUP XEM ẢNH SƠ ĐỒ TRƯỜNG ===== */
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.modal-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(20, 28, 60, 0.72);
+  backdrop-filter: blur(4px);
+}
+
+.modal-card {
+  position: relative;
+  width: 100%;
+  max-width: 720px;
+  max-height: 90vh;
+  background: #FFFDF5;
+  border: 4px solid #E7C873;
+  border-radius: 24px;
+  padding: 20px 20px 22px;
+  box-shadow: 0 20px 50px #0006;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  animation: popIn .25s cubic-bezier(.22, 1, .36, 1);
+}
+
+@keyframes popIn {
+  from { opacity: 0; transform: scale(0.92); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+.modal-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: #FFE0EC;
+  color: #C93D74;
+  font: 800 16px/1 "Nunito", sans-serif;
+  cursor: pointer;
+}
+
+.modal-title {
+  font: 800 22px/1.2 "Baloo 2", sans-serif;
+  color: #1F4A78;
+  text-align: center;
+  padding: 0 36px;
+}
+
+.modal-img-wrap {
+  width: 100%;
+  max-height: 62vh;
+  overflow: auto;
+  border-radius: 14px;
+  background: #fff;
+  border: 2px solid #E9E2CC;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+}
+
+.modal-img-wrap img {
+  display: block;
+  max-width: 100%;
+  max-height: 58vh;
+  object-fit: contain;
+  border-radius: 8px;
+}
+
+.modal-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+#hint {
+  position: fixed;
+  bottom: 12px;
+  left: 12px;
+  right: 12px;
+  text-align: center;
+  color: #fff;
+  font: 800 16px/1.3 "Baloo 2", sans-serif;
+  text-shadow: 0 2px 0 #2B2D6E;
+  pointer-events: none;
+  z-index: 55;
+  transition: opacity .35s ease;
+}
+
+.top-actions {
+  position: fixed;
+  top: 14px;
+  right: 14px;
+  z-index: 60;
+  display: flex;
+  gap: 8px;
+}
+
+.top-actions button {
+  padding: 9px 16px;
+  border: 3px solid #fff;
+  background: #FF5C98;
+  color: #fff;
+  border-radius: 999px;
+  font: 800 15px "Baloo 2", sans-serif;
+  cursor: pointer;
+  box-shadow: 0 4px 0 #C93D74;
+  touch-action: manipulation;
+}
+
+#resetPhotos {
+  background: #38D9A9;
+  color: #12382E;
+  box-shadow: 0 4px 0 #1C9E78;
+}
+
+@media (max-width: 600px) {
+  .garland { top: 14px; }
+  .hang-tag { top: 28px; width: 90%; padding: 12px 14px 14px; }
+  .hang-tag .tag-msg { font-size: 15px; line-height: 1.4; }
+  .stack-overlay { padding-bottom: 38px; }
+  .stack-stage { width: 88vw; height: 36vh; margin-top: 0; }
+  #hint { font-size: 13px; bottom: 10px; }
+  .top-actions { top: 10px; right: 10px; }
+  .top-actions button { font-size: 13px; padding: 7px 12px; }
+  .modal-card { padding: 16px 14px 18px; }
+  .modal-title { font-size: 19px; }
+}

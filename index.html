@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Thư mời Lễ Tốt Nghiệp</title>
+<link href="https://fonts.googleapis.com/css2?family=Pinyon+Script&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,500&family=Nunito:wght@400;700;800&family=Baloo+2:wght@700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div id="spin" tabindex="0" aria-label="Thiệp mời Lễ Tốt Nghiệp">
+  <div id="card">
+
+    <!-- MẶT TRONG -->
+    <div class="scene">
+      <div class="in" id="inside">
+        <div class="backwall-wrap">
+          <div class="backwall"></div>
+          <div class="banner" id="inBanner" hidden></div>
+
+          <!-- Dải dây treo lời cảm ơn của Tân -->
+          <div class="garland">
+            <svg viewBox="0 0 612 210" preserveAspectRatio="none">
+              <path d="M 6,16 Q 306,86 606,16" fill="none" stroke="#E7C873" stroke-width="5" stroke-linecap="round"></path>
+              <path d="M 6,16 Q 306,86 606,16" fill="none" stroke="#FFF6D6" stroke-width="2" stroke-dasharray="6 8" stroke-linecap="round"></path>
+              <polygon points="56,31 92,38 70,74" fill="#FF5C98"></polygon>
+              <polygon points="108,41 144,46 124,82" fill="#FFD166"></polygon>
+              <polygon points="468,46 504,41 488,82" fill="#4DD0E1"></polygon>
+              <polygon points="520,38 556,31 542,74" fill="#FF5C98"></polygon>
+            </svg>
+            <div class="hang-tag">
+              <div class="tag-title" id="inTo">💌 Lời Cảm Ơn Từ Tân</div>
+              <p class="tag-msg" id="inMsg"></p>
+              <button class="map-link-pill" id="openMapModalBtn" type="button">
+                🗺️ Xem sơ đồ trường &amp; Chỉ đường
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="floor"></div>
+      </div>
+    </div>
+
+    <!-- MẶT BÌA -->
+    <div class="cover">
+      <div class="frame"></div>
+      <div class="ctext">
+        <p id="cIntro"></p>
+        <h1 id="cTitle"></h1>
+        <p id="cName"></p>
+        <p id="cSchool"></p>
+        <p id="cMajor"></p>
+        <p id="cTime"></p>
+        <p id="cPlace"></p>
+      </div>
+      <div class="layer"><div class="items" id="coverItems"></div></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ĐẶT CHỒNG ẢNH NỔI HẲN PHÍA TRƯỚC, KHÔNG BỊ THIỆP 3D CHE HAY CẮT -->
+<div id="stackOverlay" class="stack-overlay" hidden>
+  <div class="stack-stage" id="inItems"></div>
+</div>
+
+<!-- POPUP XEM ẢNH SƠ ĐỒ TRƯỜNG & LINK GOOGLE MAPS -->
+<div id="mapModal" class="modal" hidden aria-modal="true" role="dialog">
+  <div class="modal-backdrop" id="mapBackdrop"></div>
+  <div class="modal-card">
+    <button class="modal-close" id="closeMapModalBtn" type="button" aria-label="Đóng">✖</button>
+    <h2 class="modal-title">🗺️ Sơ đồ trường &amp; Chỉ đường</h2>
+    <div class="modal-img-wrap">
+      <img id="mapPreviewImg" src="assets/photos/mapute.png" alt="Sơ đồ trường ĐH Công nghệ Kỹ thuật TP.HCM">
+    </div>
+    <div class="modal-actions">
+      <a class="map-link-pill" id="mapBtn" href="https://maps.app.goo.gl/Psy83FoCrVBb11i59" target="_blank" rel="noopener noreferrer">
+        📍 Mở Google Maps dẫn đường
+      </a>
+    </div>
+  </div>
+</div>
+
+<div id="hint">Vuốt / kéo ngang để ngả thiệp và lật mở 🚀</div>
+
+<div class="top-actions" id="viewBtns" hidden>
+  <button id="resetPhotos" type="button">↩ Xếp lại chồng ảnh</button>
+  <button id="again" type="button">Đóng thiệp</button>
+</div>
+
+<!-- DỮ LIỆU THIỆP -->
+<script id="data" type="application/json">
+{
+  "layout": {
+    "cw": 660,
+    "ch": 1000,
+    "bh": 500,
+    "fh": 440
+  },
+  "mapUrl": "https://maps.app.goo.gl/Psy83FoCrVBb11i59",
+  "mapImage": "mapute",
+  "cover": {
+    "intro": "Đừng ai tranh spotlight của tuii",
+    "title": "Lễ Tốt Nghiệp",
+    "name": "Nguyễn Hoàng Anh Tân",
+    "school": "Đại học Công nghệ Kỹ thuật TP.HCM",
+    "major": "",
+    "time": "[7:00-11:00] · [10/01/2026]",
+    "place": "Địa điểm: [Số 01 Võ Văn Ngân, Phường Linh Chiểu, TP. Thủ Đức, TP. Hồ Chí Minh]",
+    "items": [
+      {
+        "src": "photo_04",
+        "x": 13,
+        "y": 479,
+        "w": 611,
+        "h": 611,
+        "rot": 0,
+        "z": 0,
+        "lock": false
+      }
+    ]
+  },
+  "inside": {
+    "banner": "",
+    "to": "💌 Lời Cảm Ơn Từ Tân",
+    "message": "Hiiii các người bạn của tui, sắp tới là ngày tui tốt nghiệp ra trường rồi! Một chặng đường dài 4 năm đại học của tui đã qua rồi, cảm ơn các bạn vì vẫn là một phần mảnh kí ức khó quên của tui ",
+    "stack": [
+      { "src": "mapute",  "w": 460, "h": 370, "rot": 0,  "isMap": true, "badge": "📍 Chạm để mở Google Maps" },
+      { "src": "photo_09", "w": 390, "h": 420, "rot": -3 },
+      { "src": "photo_02", "w": 450, "h": 360, "rot": -6 },
+      { "src": "photo_03", "w": 440, "h": 350, "rot": 4 },
+      { "src": "bongro1", "w": 430, "h": 350, "rot": -4 },
+      { "src": "photo_05", "w": 430, "h": 370, "rot": 6 },
+      { "src": "photo_06", "w": 440, "h": 340, "rot": -5 },
+      { "src": "photo_07", "w": 420, "h": 340, "rot": 3 },
+      { "src": "photo_08", "w": 380, "h": 360, "rot": -7 },
+      { "src": "photo_04",  "w": 340, "h": 340, "rot": 4 }
+    ]
+  }
+}
+</script>
+
+<script src="script.js"></script>
+</body>
+</html>
