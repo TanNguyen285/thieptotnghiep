@@ -9,36 +9,26 @@
 </head>
 <body>
 
+<div id="recipientGate" class="recipient-gate" role="dialog" aria-modal="true" aria-labelledby="recipientTitle">
+  <div class="recipient-card">
+    <p class="recipient-kicker">THƯ MỜI RIÊNG</p>
+    <h2 id="recipientTitle">Xin chào, bạn tên là gì?</h2>
+    <p>Nhập tên để Tân gửi đúng lời cảm ơn và lời chúc dành riêng cho bạn.</p>
+    <form id="recipientForm">
+      <label for="recipientName">Tên người nhận</label>
+      <input id="recipientName" class="recipient-input" type="text" autocomplete="name"  maxlength="60">
+      <button class="recipient-submit" type="submit">Mở thiệp của tôi ✨</button>
+      <p id="recipientError" class="recipient-error" role="alert"></p>
+    </form>
+  </div>
+</div>
+
 <div id="spin" tabindex="0" aria-label="Thiệp mời Lễ Tốt Nghiệp">
   <div id="card">
 
     <!-- MẶT TRONG -->
     <div class="scene">
       <div class="in" id="inside">
-        <div class="backwall-wrap">
-          <div class="backwall"></div>
-          <div class="banner" id="inBanner" hidden></div>
-
-          <!-- Dải dây treo lời cảm ơn của Tân -->
-          <div class="garland">
-            <svg viewBox="0 0 612 210" preserveAspectRatio="none">
-              <path d="M 6,16 Q 306,86 606,16" fill="none" stroke="#E7C873" stroke-width="5" stroke-linecap="round"></path>
-              <path d="M 6,16 Q 306,86 606,16" fill="none" stroke="#FFF6D6" stroke-width="2" stroke-dasharray="6 8" stroke-linecap="round"></path>
-              <polygon points="56,31 92,38 70,74" fill="#FF5C98"></polygon>
-              <polygon points="108,41 144,46 124,82" fill="#FFD166"></polygon>
-              <polygon points="468,46 504,41 488,82" fill="#4DD0E1"></polygon>
-              <polygon points="520,38 556,31 542,74" fill="#FF5C98"></polygon>
-            </svg>
-            <div class="hang-tag">
-              <div class="tag-title" id="inTo">💌 Lời Cảm Ơn Từ Tân</div>
-              <p class="tag-msg" id="inMsg"></p>
-              <button class="map-link-pill" id="openMapModalBtn" type="button">
-                🗺️ Xem sơ đồ trường &amp; Chỉ đường
-              </button>
-            </div>
-          </div>
-        </div>
-        <div class="floor"></div>
       </div>
     </div>
 
@@ -60,9 +50,71 @@
   </div>
 </div>
 
-<!-- ĐẶT CHỒNG ẢNH NỔI HẲN PHÍA TRƯỚC, KHÔNG BỊ THIỆP 3D CHE HAY CẮT -->
 <div id="stackOverlay" class="stack-overlay" hidden>
   <div class="stack-stage" id="inItems"></div>
+</div>
+
+<div id="baseImageOverlay" class="base-image-overlay" hidden>
+  <img id="baseImagePreview" alt="">
+</div>
+
+<div id="thankModal" class="thank-modal" hidden role="dialog" aria-modal="true" aria-labelledby="thankTitle">
+  <div class="thank-backdrop"></div>
+  <div class="thank-card" id="thankCard">
+    <p class="thank-kicker">LỜI CẢM ƠN RIÊNG</p>
+    <h2 id="thankTitle">💌 Lời Cảm Ơn Từ Tân</h2>
+    <p id="thankMessage"></p>
+    <button id="skipThankBtn" class="thank-next" type="button">Đọc xong → xem lộ trình</button>
+  </div>
+</div>
+
+<div id="routeModal" class="route-modal" hidden role="dialog" aria-modal="true" aria-labelledby="routePanelTitle">
+  <div class="route-backdrop"></div>
+  <div class="route-panel">
+    <button class="route-close" id="closeRouteBtn" type="button" aria-label="Đóng lộ trình">✖ Đóng</button>
+    <div class="route-guide" aria-label="Lộ trình chỉ đường đến lễ tốt nghiệp">
+      <div class="route-heading">
+        <span id="routePanelTitle">Hành trình đến lễ tốt nghiệp</span>
+        <small>Bắt đầu từ cổng trường → theo hướng dẫn → mở Google Maps</small>
+      </div>
+      <svg class="route-line" viewBox="0 0 612 210" preserveAspectRatio="none" aria-hidden="true">
+        <path class="route-line-shadow" d="M52 145 C105 78 158 78 210 130 S300 184 360 132 S432 72 505 122"></path>
+        <path class="route-line-main" d="M52 145 C105 78 158 78 210 130 S300 184 360 132 S432 72 505 122"></path>
+      </svg>
+
+      <button class="route-milestone route-entrance" id="routeEntranceBtn" type="button">
+        <span class="route-step">1</span>
+        <img src="assets/photos/congvaoa.png" alt="Cổng vào Đại học Công nghệ Kỹ thuật TP.HCM">
+        <strong>Cổng vào</strong>
+        <small>Đi vào từ Võ Văn Ngân</small>
+      </button>
+
+      <button class="route-milestone route-direction" id="routeDirectionBtn" type="button">
+        <span class="route-step">2</span>
+        <img src="assets/photos/chidg.png" alt="Nhân vật chỉ hướng đi">
+        <strong>Theo hướng này</strong>
+        <small>Đi theo tay chỉ của nhân vật</small>
+      </button>
+
+      <button class="route-milestone route-map" id="routeMapPreviewBtn" type="button">
+        <span class="route-step">3</span>
+        <img src="assets/photos/mapute.png" alt="Sơ đồ trường HCMUTE">
+        <strong>Xem sơ đồ</strong>
+        <small>Chạm để phóng to</small>
+      </button>
+
+      <div class="route-milestone route-link">
+        <span class="route-step">4</span>
+        <span class="route-pin" aria-hidden="true">📍</span>
+        <strong>Đến nơi tổ chức</strong>
+        <a class="route-map-link" id="routeMapLink" href="https://maps.app.goo.gl/Psy83FoCrVBb11i59" target="_blank" rel="noopener noreferrer">
+          <span>🧭</span>
+          <b>Mở Google Maps</b>
+          <small>Dẫn đường ngay</small>
+        </a>
+      </div>
+    </div>
+  </div>
 </div>
 
 <!-- POPUP XEM ẢNH SƠ ĐỒ TRƯỜNG & LINK GOOGLE MAPS -->
@@ -70,7 +122,9 @@
   <div class="modal-backdrop" id="mapBackdrop"></div>
   <div class="modal-card">
     <button class="modal-close" id="closeMapModalBtn" type="button" aria-label="Đóng">✖</button>
+    <p class="modal-kicker">LỘ TRÌNH CỤ THỂ</p>
     <h2 class="modal-title">🗺️ Sơ đồ trường &amp; Chỉ đường</h2>
+    <p class="modal-note">Chạm và kéo để xem rõ sơ đồ, rồi mở Google Maps để dẫn đường từ vị trí hiện tại.</p>
     <div class="modal-img-wrap">
       <img id="mapPreviewImg" src="assets/photos/mapute.png" alt="Sơ đồ trường ĐH Công nghệ Kỹ thuật TP.HCM">
     </div>
@@ -82,10 +136,10 @@
   </div>
 </div>
 
-<div id="hint">Vuốt / kéo ngang để ngả thiệp và lật mở 🚀</div>
+<div id="hint">Vuốt / kéo ngang để ngả thiệp và lật mở </div>
 
 <div class="top-actions" id="viewBtns" hidden>
-  <button id="resetPhotos" type="button">↩ Xếp lại chồng ảnh</button>
+  <button id="openRouteBtn" type="button">🧭 Xem lộ trình</button>
   <button id="again" type="button">Đóng thiệp</button>
 </div>
 
@@ -125,17 +179,50 @@
     "banner": "",
     "to": "💌 Lời Cảm Ơn Từ Tân",
     "message": "Hiiii các người bạn của tui, sắp tới là ngày tui tốt nghiệp ra trường rồi! Một chặng đường dài 4 năm đại học của tui đã qua rồi, cảm ơn các bạn vì vẫn là một phần mảnh kí ức khó quên của tui ",
+    "recipientMessages": {
+      "Mai Phương": {
+        "to": "💌 Mai Phương, lời chúc riêng từ Tân",
+        "message": "Ei nhóc con, riêng mi nhá là đây không có nể nang . Bạn mời ròi đó không đi bạn qua kiếm chiện gõ đầu ráng chịu lêu leeuu. Cảm ơn sự đồng hành của mi nhaaa",
+        "frame": "rose",
+        "baseImage": { "src": "maiphuong", "w": 460, "h": 620, "rot": -2 }
+      },
+      "Thanh Mai": {
+        "to": "💌 Thanh Mai, lời chúc riêng từ Tân",
+        "message": "Mai ơi, cảm ơn vì đã luôn đồng hành và mang đến năng lượng tích cực cho tui. Chúc Mai học hành, công việc và mọi điều Mai mong đều hanh thông!",
+        "frame": "sky",
+        "baseImage": null
+      },
+      "Mai Hưng": {
+        "to": "💌 Mai Hưng, lời chúc riêng từ Tân",
+        "message": "Hưng ơi, cảm ơn vì đã luôn vui vẻ, thân thiện và cùng tui vượt qua nhiều ngày dài. Chúc Hưng luôn khỏe mạnh, tự tin và đạt được mọi mục tiêu!",
+        "frame": "sun",
+        "baseImage": { "src": "maihung", "w": 460, "h": 620, "rot": 2 }
+      },
+      "Yến Nhi": {
+        "to": "💌 Yến Nhi, lời chúc riêng từ Tân",
+        "message": "Nhi ơi, cảm ơn vì đã luôn quan tâm và cùng tui lưu giữ những kỷ niệm đẹp. Chúc Nhi luôn rạng rỡ, bình an và thành công với những điều Nhi yêu thích!",
+        "frame": "lavender",
+        "baseImage": null
+      },
+      "Nhi": {
+        "to": "💌 Nhi, lời chúc riêng từ Tân",
+        "message": "Nhi ơi, cảm ơn vì đã luôn ở bên và làm những ngày đại học của tui vui hơn. Chúc Nhi luôn khỏe mạnh, tự tin và mở ra thật nhiều điều tốt đẹp!",
+        "frame": "mint",
+        "baseImage": null
+      },
+      "Tùng": {
+        "to": "💌 Tùng, lời chúc riêng từ Tân",
+        "message": "Tùng ơi, cảm ơn vì đã cùng tui trải qua những kỷ niệm vui và những lúc vất vả. Chúc Tùng luôn mạnh mẽ, thuận lợi và đạt được mọi điều mình đang hướng tới!",
+        "frame": "gold",
+        "baseImage": null
+      }
+    },
     "stack": [
-      { "src": "mapute",  "w": 460, "h": 370, "rot": 0,  "isMap": true, "badge": "📍 Chạm để mở Google Maps" },
-      { "src": "photo_09", "w": 390, "h": 420, "rot": -3 },
-      { "src": "photo_02", "w": 450, "h": 360, "rot": -6 },
-      { "src": "photo_03", "w": 440, "h": 350, "rot": 4 },
-      { "src": "bongro1", "w": 430, "h": 350, "rot": -4 },
       { "src": "photo_05", "w": 430, "h": 370, "rot": 6 },
-      { "src": "photo_06", "w": 440, "h": 340, "rot": -5 },
-      { "src": "photo_07", "w": 420, "h": 340, "rot": 3 },
-      { "src": "photo_08", "w": 380, "h": 360, "rot": -7 },
-      { "src": "photo_04",  "w": 340, "h": 340, "rot": 4 }
+      { "src": "photo_04", "w": 340, "h": 340, "rot": 4 },
+      { "src": "stack_1", "w": 460, "h": 460, "rot": -3 },
+      { "src": "stack_2", "w": 460, "h": 260, "rot": 3 },
+      { "src": "stack_3", "w": 460, "h": 575, "rot": -2 }
     ]
   }
 }

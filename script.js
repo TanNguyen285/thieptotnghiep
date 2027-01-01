@@ -22,9 +22,10 @@ if (!D.layout) D.layout = { cw: 660, ch: 1000, bh: 500, fh: 440 };
 const spin = $('#spin');
 const card = $('#card');
 const stackOverlay = $('#stackOverlay');
+const baseImageOverlay = $('#baseImageOverlay');
+const baseImagePreview = $('#baseImagePreview');
 const hint = $('#hint');
 const viewBtns = $('#viewBtns');
-const resetBtn = $('#resetPhotos');
 const againBtn = $('#again');
 const mapModal = $('#mapModal');
 const mapBackdrop = $('#mapBackdrop');
@@ -32,18 +33,101 @@ const openMapModalBtn = $('#openMapModalBtn');
 const closeMapModalBtn = $('#closeMapModalBtn');
 const mapPreviewImg = $('#mapPreviewImg');
 const mapBtn = $('#mapBtn');
+const routeMapPreviewBtn = $('#routeMapPreviewBtn');
+const routeMapLink = $('#routeMapLink');
+const routeEntranceBtn = $('#routeEntranceBtn');
+const routeDirectionBtn = $('#routeDirectionBtn');
+const routeModal = $('#routeModal');
+const closeRouteBtn = $('#closeRouteBtn');
+const openRouteBtn = $('#openRouteBtn');
+const thankModal = $('#thankModal');
+const thankCard = $('#thankCard');
+const skipThankBtn = $('#skipThankBtn');
+const recipientGate = $('#recipientGate');
+const recipientForm = $('#recipientForm');
+const recipientNameInput = $('#recipientName');
+const recipientError = $('#recipientError');
 
 let K = 1;
 let open = false;
-let stackEls = []; // [0] là map (dưới cùng), [length-1] là tấm trên cùng
+let recipientName = '';
+let activeRecipientData = null;
+let thanksTimer = null;
+let stackEls = [];
 let dismissedCount = 0;
+let dragState = null;
+
+function normalizeName(value) {
+  return String(value || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'D')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+
+function applyRecipient(name) {
+  recipientName = String(name || '').replace(/\s+/g, ' ').trim();
+  if (!recipientName) {
+    activeRecipientData = null;
+    $('#thankTitle').textContent = D.inside.to;
+    $('#thankMessage').textContent = D.inside.message;
+    return;
+  }
+  const normalized = normalizeName(recipientName);
+  const recipients = D.inside.recipientMessages || {};
+  const recipientKey = Object.keys(recipients).find(key => normalizeName(key) === normalized);
+  const custom = recipientKey ? recipients[recipientKey] : null;
+  activeRecipientData = custom;
+  const defaultMessage = D.inside.message || '';
+  $('#thankTitle').textContent = custom?.to || `💌 Lời cảm ơn gửi ${recipientName}`;
+  const personalizedDefault = defaultMessage.replace(/^Hiiii\s*/i, '');
+  $('#thankMessage').textContent = custom?.message || `Hiiii ${recipientName}, ${personalizedDefault}`;
+  if (thankCard) thankCard.dataset.frame = custom?.frame || 'default';
+}
+
+function isInvitedName(name) {
+  const normalized = normalizeName(name);
+  const recipients = D.inside.recipientMessages || {};
+  return Object.keys(recipients).some(key => normalizeName(key) === normalized);
+}
+
+function submitRecipient(event) {
+  event.preventDefault();
+  const name = recipientNameInput.value.replace(/\s+/g, ' ').trim();
+  if (!name) {
+    recipientError.textContent = 'Nhập tên người nhận để mở thiệp nhé.';
+    recipientNameInput.focus();
+    return;
+  }
+  if (!isInvitedName(name)) {
+    recipientError.textContent = 'Tên này chưa có trong danh sách người được mời.';
+    recipientNameInput.focus();
+    return;
+  }
+  applyRecipient(name);
+  recipientGate.hidden = true;
+  spin.focus();
+}
+
+recipientForm.addEventListener('submit', submitRecipient);
+
+const queryName = new URLSearchParams(location.search).get('name');
+if (queryName && isInvitedName(queryName)) {
+  applyRecipient(queryName);
+  recipientGate.hidden = true;
+} else {
+  recipientGate.hidden = false;
+}
 
 /* ---------- Popup xem ảnh sơ đồ trường ---------- */
 function openMapModal() {
   if (!mapModal) return;
   const imgName = D.mapImage || 'map ute';
   const base = CFG.photos + imgName;
-  const exts = ['.png', '.jpg', '.jpeg', '.webp'];
+  const exts = ['.png', '.jpg', '.jpeg', '.webp', '.gif'];
   let idx = 0;
   mapPreviewImg.onerror = () => {
     idx++;
@@ -59,9 +143,86 @@ function closeMapModal() {
   mapModal.hidden = true;
 }
 
-if (openMapModalBtn) openMapModalBtn.onclick = openMapModal;
+function showRouteOverlay() {
+  if (!routeModal) return;
+  clearTimeout(thanksTimer);
+  routeModal.hidden = false;
+}
+
+function showBaseImage(baseImage) {
+  if (!baseImageOverlay || !baseImagePreview) return;
+  if (!baseImage?.src) {
+    baseImageOverlay.hidden = true;
+    return;
+  }
+  const exts = ['.png', '.jpg', '.jpeg', '.webp'];
+  let idx = 0;
+  const base = CFG.photos + baseImage.src;
+  baseImagePreview.onerror = () => {
+    idx++;
+    if (idx < exts.length) baseImagePreview.src = base + exts[idx];
+  };
+  baseImagePreview.src = base + exts[0];
+  baseImagePreview.alt = baseImage.src;
+  baseImageOverlay.style.setProperty('--base-rot', (baseImage.rot || 0) + 'deg');
+  baseImageOverlay.style.setProperty('--base-w', (baseImage.w || 460) + 'px');
+  baseImageOverlay.style.setProperty('--base-h', (baseImage.h || 620) + 'px');
+  baseImageOverlay.hidden = false;
+}
+
+function hideRouteOverlay() {
+  if (routeModal) routeModal.hidden = true;
+  if (stackOverlay) stackOverlay.hidden = false;
+  updateTopCard();
+}
+
+function startRouteFromThanks() {
+  if (thankModal) thankModal.hidden = true;
+  showRouteOverlay();
+}
+
+function startThanksTimer() {
+  clearTimeout(thanksTimer);
+  thanksTimer = setTimeout(startRouteFromThanks, 14000);
+}
+
 if (closeMapModalBtn) closeMapModalBtn.onclick = closeMapModal;
 if (mapBackdrop) mapBackdrop.onclick = closeMapModal;
+if (closeRouteBtn) closeRouteBtn.onclick = hideRouteOverlay;
+if (openRouteBtn) openRouteBtn.onclick = showRouteOverlay;
+if (skipThankBtn) skipThankBtn.onclick = startRouteFromThanks;
+function setRouteStepComplete(step) {
+  const buttons = {
+    1: routeEntranceBtn,
+    2: routeDirectionBtn,
+    3: routeMapPreviewBtn
+  };
+  const button = buttons[step];
+  if (button) {
+    button.classList.add('completed');
+    button.querySelector('.route-step').textContent = '✓';
+  }
+}
+
+if (routeEntranceBtn) {
+  routeEntranceBtn.onclick = () => setRouteStepComplete(1);
+}
+if (routeDirectionBtn) {
+  routeDirectionBtn.onclick = () => setRouteStepComplete(2);
+}
+if (routeMapPreviewBtn) {
+  routeMapPreviewBtn.onclick = () => {
+    setRouteStepComplete(3);
+    openMapModal();
+  };
+}
+if (routeMapLink) {
+  routeMapLink.onclick = () => {
+    routeModal.hidden = true;
+    stackOverlay.hidden = false;
+    updateTopCard();
+  };
+}
 
 /* ---------- Áp dụng kích thước khung ---------- */
 function applyLayout() {
@@ -97,88 +258,6 @@ function renderCoverItems() {
   });
 }
 
-/* ---------- Chồng ảnh nổi phía trước (Card Stack) ---------- */
-function renderStack() {
-  const box = $('#inItems');
-  box.innerHTML = '';
-  stackEls = [];
-  dismissedCount = 0;
-
-  const list = D.inside.stack || [];
-  list.forEach((it, idx) => {
-    const d = document.createElement('div');
-    const isMap = !!it.isMap;
-    d.className = 'stack-card' + (isMap ? ' is-map' : '');
-    d.dataset.idx = idx;
-    d.style.zIndex = idx + 10;
-    d.style.setProperty('--rot', (it.rot || 0) + 'deg');
-    d.style.setProperty('--tx', '0px');
-    d.style.setProperty('--ty', '0px');
-
-    const im = new Image();
-    const base = (DECOR.includes(it.src) ? CFG.decor : CFG.photos) + it.src;
-    const exts = ['.png', '.jpg', '.jpeg', '.webp'];
-    let k = 0;
-    im.src = base + exts[0];
-    im.alt = it.src;
-    im.draggable = false;
-    im.onerror = () => {
-      k++;
-      if (k < exts.length) im.src = base + exts[k];
-      else im.style.opacity = .35;
-    };
-    d.appendChild(im);
-
-    if (isMap) {
-      const actions = document.createElement('div');
-      actions.className = 'map-card-actions';
-
-      const btnZoom = document.createElement('button');
-      btnZoom.type = 'button';
-      btnZoom.className = 'map-mini-btn alt';
-      btnZoom.textContent = '🔍 Phóng to sơ đồ';
-      btnZoom.onclick = e => { e.stopPropagation(); openMapModal(); };
-
-      const btnGo = document.createElement('a');
-      btnGo.className = 'map-mini-btn';
-      btnGo.href = D.mapUrl;
-      btnGo.target = '_blank';
-      btnGo.rel = 'noopener noreferrer';
-      btnGo.textContent = '📍 Mở Google Maps';
-      btnGo.onclick = e => e.stopPropagation();
-
-      actions.appendChild(btnZoom);
-      actions.appendChild(btnGo);
-      d.appendChild(actions);
-
-      d.addEventListener('click', () => openMapModal());
-    } else {
-      d.addEventListener('pointerdown', e => startStackDrag(e, d, it));
-    }
-
-    box.appendChild(d);
-    stackEls.push(d);
-  });
-
-  updateTopCard();
-}
-
-function updateTopCard() {
-  const remaining = stackEls.length - dismissedCount;
-  stackEls.forEach((el, idx) => {
-    const isTop = idx === stackEls.length - 1 - dismissedCount;
-    el.classList.toggle('not-top', !isTop && !el.classList.contains('is-map'));
-  });
-
-  if (open) {
-    if (remaining <= 1) {
-      hint.textContent = '🎉 Đã lộ sơ đồ trường! Chạm vào để phóng to hoặc mở Google Maps';
-    } else {
-      hint.textContent = `✋ Kéo tấm ảnh văng đi bất kỳ góc nào (${remaining - 1} ảnh nữa tới bản đồ)`;
-    }
-  }
-}
-
 function renderText() {
   const c = D.cover;
   const n = D.inside;
@@ -190,95 +269,135 @@ function renderText() {
   $('#cTime').textContent = c.time;
   $('#cPlace').textContent = c.place;
 
-  $('#inTo').textContent = n.to;
-  $('#inMsg').textContent = n.message;
-
-  const banner = $('#inBanner');
-  banner.textContent = n.banner || '';
-  banner.hidden = !n.banner || !n.banner.trim();
+  $('#thankTitle').textContent = n.to;
+  $('#thankMessage').textContent = n.message;
 
   if (mapBtn && D.mapUrl) {
     mapBtn.href = D.mapUrl;
   }
+
+  function renderStack() {
+    const box = $('#inItems');
+    box.innerHTML = '';
+    stackEls = [];
+    dismissedCount = 0;
+    (D.inside.stack || []).forEach((it, idx) => {
+      const d = document.createElement('div');
+      const isMap = !!it.isMap;
+      d.className = 'stack-card' + (isMap ? ' is-map' : '');
+      d.dataset.idx = idx;
+      d.style.zIndex = idx + 10;
+      d.style.setProperty('--rot', (it.rot || 0) + 'deg');
+      d.style.setProperty('--tx', '0px');
+      d.style.setProperty('--ty', '0px');
+      d.style.width = (it.w || 460) + 'px';
+      d.style.height = (it.h || 460) + 'px';
+      const im = new Image();
+      const base = CFG.photos + it.src;
+      const exts = ['.png', '.jpg', '.jpeg', '.webp', '.gif'];
+      let k = 0;
+      im.src = base + exts[0];
+      im.alt = it.src;
+      im.draggable = false;
+      im.style.width = '100%';
+      im.style.height = '100%';
+      im.style.objectFit = 'contain';
+      im.onerror = () => {
+        k++;
+        if (k < exts.length) im.src = base + exts[k];
+        else im.style.opacity = .35;
+      };
+      d.appendChild(im);
+      if (isMap) d.addEventListener('click', () => openMapModal());
+      else d.addEventListener('pointerdown', e => startStackDrag(e, d, it));
+      box.appendChild(d);
+      stackEls.push(d);
+    });
+    updateTopCard();
+  }
+
+  function updateTopCard() {
+    const remaining = stackEls.length - dismissedCount;
+    stackEls.forEach((el, idx) => {
+      const isTop = idx === stackEls.length - 1 - dismissedCount;
+      el.classList.toggle('not-top', !isTop && !el.classList.contains('is-map'));
+    });
+    if (open) {
+      hint.textContent = remaining <= 1
+        ? '🎉 Vé mời nha có mới cho đi á!'
+        : `✋ Kéo tấm ảnh văng đi (${remaining - 1} )`;
+    }
+    if (remaining === 0) {
+      showBaseImage(activeRecipientData?.baseImage || null);
+    }
+  }
+
+  function startStackDrag(e, el, it) {
+    if (!open || el.classList.contains('dismissed') || el.classList.contains('is-map')) return;
+    e.stopPropagation();
+    el.classList.add('dragging');
+    if (el.setPointerCapture) {
+      try { el.setPointerCapture(e.pointerId); } catch (_) {}
+    }
+    dragState = {
+      pointerId: e.pointerId,
+      el,
+      baseRot: it.rot || 0,
+      sx: e.clientX,
+      sy: e.clientY,
+      dx: 0,
+      dy: 0
+    };
+  }
+
+  addEventListener('pointermove', e => {
+    if (!dragState || e.pointerId !== dragState.pointerId) return;
+    const dx = e.clientX - dragState.sx;
+    const dy = e.clientY - dragState.sy;
+    dragState.dx = dx;
+    dragState.dy = dy;
+    const rot = dragState.baseRot + dx * .06;
+    dragState.el.style.setProperty('--tx', dx.toFixed(1) + 'px');
+    dragState.el.style.setProperty('--ty', dy.toFixed(1) + 'px');
+    dragState.el.style.setProperty('--rot', rot.toFixed(1) + 'deg');
+  });
+
+  function endStackDrag(e) {
+    if (!dragState || (e && e.pointerId !== dragState.pointerId)) return;
+    const { el, baseRot, dx, dy } = dragState;
+    el.classList.remove('dragging');
+    dragState = null;
+    const dist = Math.hypot(dx, dy);
+    if (dist > 110) {
+      const factor = 900 / Math.max(dist, 1);
+      el.style.setProperty('--tx', Math.round(dx * factor) + 'px');
+      el.style.setProperty('--ty', Math.round(dy * factor) + 'px');
+      el.style.setProperty('--rot', (baseRot + (dx >= 0 ? 35 : -35)) + 'deg');
+      el.classList.add('dismissed');
+      dismissedCount++;
+      updateTopCard();
+    } else {
+      el.style.setProperty('--tx', '0px');
+      el.style.setProperty('--ty', '0px');
+      el.style.setProperty('--rot', baseRot + 'deg');
+    }
+  }
+
+  addEventListener('pointerup', endStackDrag);
+  addEventListener('pointercancel', endStackDrag);
+  if (routeMapLink && D.mapUrl) {
+    routeMapLink.href = D.mapUrl;
+  }
+  if (recipientName) applyRecipient(recipientName);
+  else applyRecipient('');
+  window.renderStack = renderStack;
 }
 
 function render() {
   renderText();
   renderCoverItems();
-  renderStack();
+  window.renderStack();
 }
-
-/* ---------- Kéo ảnh ra bất kỳ góc nào để văng khỏi chồng ---------- */
-let dragState = null;
-
-function startStackDrag(e, el, it) {
-  if (!open || el.classList.contains('dismissed') || el.classList.contains('is-map')) return;
-  e.stopPropagation();
-
-  el.classList.add('dragging');
-  if (el.setPointerCapture) {
-    try { el.setPointerCapture(e.pointerId); } catch (_) {}
-  }
-
-  dragState = {
-    pointerId: e.pointerId,
-    el,
-    baseRot: it.rot || 0,
-    sx: e.clientX,
-    sy: e.clientY,
-    dx: 0,
-    dy: 0
-  };
-}
-
-addEventListener('pointermove', e => {
-  if (!dragState || e.pointerId !== dragState.pointerId) return;
-  const dx = e.clientX - dragState.sx;
-  const dy = e.clientY - dragState.sy;
-  dragState.dx = dx;
-  dragState.dy = dy;
-
-  const rot = dragState.baseRot + dx * 0.06;
-  dragState.el.style.setProperty('--tx', dx.toFixed(1) + 'px');
-  dragState.el.style.setProperty('--ty', dy.toFixed(1) + 'px');
-  dragState.el.style.setProperty('--rot', rot.toFixed(1) + 'deg');
-});
-
-function endStackDrag(e) {
-  if (!dragState || (e && e.pointerId !== dragState.pointerId)) return;
-  const { el, baseRot, dx, dy } = dragState;
-  el.classList.remove('dragging');
-  dragState = null;
-
-  const dist = Math.hypot(dx, dy);
-  if (dist > 110) {
-    // Đủ xa -> văng bay ra khỏi màn hình theo đúng hướng tay kéo
-    const factor = 900 / Math.max(dist, 1);
-    const outX = dx * factor;
-    const outY = dy * factor;
-    const outRot = baseRot + (dx >= 0 ? 35 : -35);
-
-    el.style.setProperty('--tx', Math.round(outX) + 'px');
-    el.style.setProperty('--ty', Math.round(outY) + 'px');
-    el.style.setProperty('--rot', outRot + 'deg');
-    el.classList.add('dismissed');
-
-    dismissedCount++;
-    updateTopCard();
-  } else {
-    // Kéo nhẹ chưa đủ -> đàn hồi trở về giữa chồng
-    el.style.setProperty('--tx', '0px');
-    el.style.setProperty('--ty', '0px');
-    el.style.setProperty('--rot', baseRot + 'deg');
-  }
-}
-
-addEventListener('pointerup', endStackDrag);
-addEventListener('pointercancel', endStackDrag);
-
-resetBtn.onclick = () => {
-  renderStack();
-};
 
 /* ---------- Ngả thiệp & lật mở 3D ---------- */
 let TH = 0;
@@ -288,18 +407,19 @@ function draw() {
   const L = D.layout;
   const isMobile = innerWidth < 680;
   if (open) {
-    const padX = isMobile ? 48 : 120;
-    const padY = isMobile ? 180 : 240;
-    K = Math.min(innerWidth / (L.cw + padX), innerHeight / (L.bh + padY), 1.35);
+    const padX = isMobile ? 24 : 80;
+    const padY = isMobile ? 120 : 160;
+    K = Math.min(innerWidth / (L.cw + padX), innerHeight / (L.bh + padY), 1.5);
     spin.style.transform = `scale(${K})`;
-    card.style.transform = `translateY(${Math.round(-L.fh * 0.44)}px) rotateX(${TH}deg)`;
+    card.style.transform = `translateY(0px) rotateX(${TH}deg)`;
   } else {
-    const padX = isMobile ? 44 : 100;
-    const padY = isMobile ? 70 : 80;
-    K = Math.min(innerWidth / (L.cw + padX), innerHeight / (L.ch + padY), 0.96);
+    const padX = isMobile ? 24 : 60;
+    const padY = isMobile ? 40 : 50;
+    K = Math.min(innerWidth / (L.cw + padX), innerHeight / (L.ch + padY), 1.08);
     spin.style.transform = `scale(${K})`;
     card.style.transform = `translateY(0px) rotateX(${TH}deg)`;
   }
+  document.documentElement.style.setProperty('--card-scale', K);
 }
 
 function setTh(t) {
@@ -315,23 +435,23 @@ function openCard() {
   spin.classList.add('open');
   viewBtns.hidden = false;
   draw();
-  setTimeout(() => {
-    if (open) {
-      stackOverlay.hidden = false;
-      updateTopCard();
-    }
-  }, 450);
+  if (thankModal) thankModal.hidden = false;
+  startThanksTimer();
 }
 
 function closeCard() {
+  clearTimeout(thanksTimer);
   closeMapModal();
-  stackOverlay.hidden = true;
+  if (thankModal) thankModal.hidden = true;
+  if (routeModal) routeModal.hidden = true;
+  if (baseImageOverlay) baseImageOverlay.hidden = true;
+  if (stackOverlay) stackOverlay.hidden = true;
   spin.classList.remove('open');
   viewBtns.hidden = true;
   setTimeout(() => {
     open = false;
     setTh(0);
-    renderStack();
+    window.renderStack();
     hint.textContent = 'Vuốt / kéo ngang để ngả thiệp và lật mở 🚀';
   }, 650);
 }
@@ -388,6 +508,9 @@ spin.addEventListener('keydown', e => {
 
 againBtn.onclick = closeCard;
 onresize = draw;
+addEventListener('resize', () => {
+  if (routeModal && !routeModal.hidden) showRouteOverlay();
+});
 
 applyLayout();
 render();
