@@ -79,7 +79,7 @@ function applyRecipient(name) {
   }
   const normalized = normalizeName(recipientName);
   const recipients = D.inside.recipientMessages || {};
-  const recipientKey = Object.keys(recipients).find(key => normalizeName(key) === normalized);
+  const recipientKey = findRecipientKey(recipients, normalized);
   const custom = recipientKey ? recipients[recipientKey] : null;
   activeRecipientData = custom;
   const defaultMessage = D.inside.message || '';
@@ -89,10 +89,19 @@ function applyRecipient(name) {
   if (thankCard) thankCard.dataset.frame = custom?.frame || 'default';
 }
 
+function findRecipientKey(recipients, normalizedName) {
+  return Object.keys(recipients).find(key => {
+    const custom = recipients[key];
+    const aliases = Array.isArray(custom?.aliases) ? custom.aliases : [];
+    return normalizeName(key) === normalizedName ||
+      aliases.some(alias => normalizeName(alias) === normalizedName);
+  });
+}
+
 function isInvitedName(name) {
   const normalized = normalizeName(name);
   const recipients = D.inside.recipientMessages || {};
-  return Object.keys(recipients).some(key => normalizeName(key) === normalized);
+  return !!findRecipientKey(recipients, normalized);
 }
 
 function resolveAudioSource(source) {

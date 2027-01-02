@@ -1087,3 +1087,10 @@ button.route-milestone.completed .route-step {
     top: 22px;
   }
 }
+
+@media (max-width: 680px) {
+  img {
+    transform: scale(.8) !important;
+    transform-origin: center center;
+  }
+}
