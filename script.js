@@ -56,6 +56,7 @@ let thanksTimer = null;
 let stackEls = [];
 let dismissedCount = 0;
 let dragState = null;
+let recipientAudio = null;
 
 function normalizeName(value) {
   return String(value || '')
@@ -94,6 +95,36 @@ function isInvitedName(name) {
   return Object.keys(recipients).some(key => normalizeName(key) === normalized);
 }
 
+function resolveAudioSource(source) {
+  const value = String(source || '').trim();
+  if (!value) return '';
+  if (/^(?:https?:|blob:|data:)/i.test(value) || value.startsWith('assets/')) return value;
+  return `assets/music/${value}`;
+}
+
+function playRecipientAudio() {
+  const source = resolveAudioSource(activeRecipientData?.audio || D.inside.commonAudio);
+  if (!source) return;
+  if (!recipientAudio) recipientAudio = new Audio();
+  recipientAudio.loop = false;
+  const fallback = /\.mp3$/i.test(source) ? source.replace(/\.mp3$/i, '.ogg') : '';
+  const playSource = value => {
+    recipientAudio.src = value;
+    recipientAudio.load();
+    return recipientAudio.play();
+  };
+  playSource(source).catch(error => {
+    if (!fallback) {
+      console.error('Không thể phát nhạc của người nhận:', error);
+      return;
+    }
+    console.warn('MP3 không được hỗ trợ, đang thử fallback OGG:', error);
+    playSource(fallback).catch(fallbackError => {
+      console.error('Không thể phát nhạc MP3 hoặc OGG:', fallbackError);
+    });
+  });
+}
+
 function submitRecipient(event) {
   event.preventDefault();
   const name = recipientNameInput.value.replace(/\s+/g, ' ').trim();
@@ -110,6 +141,7 @@ function submitRecipient(event) {
   applyRecipient(name);
   recipientGate.hidden = true;
   spin.focus();
+  playRecipientAudio();
 }
 
 recipientForm.addEventListener('submit', submitRecipient);
